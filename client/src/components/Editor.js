@@ -11,10 +11,10 @@ function Editor({ socketRef, roomId, codeRef }) {
   const editorRef = useRef(null);
   const editorContainerRef = useRef(null);
 
+  // INIT EDITOR
   useEffect(() => {
-    // Initialize CodeMirror
     editorRef.current = CodeMirror(editorContainerRef.current, {
-      mode: { name: "javascript", json: true },
+      mode: "javascript",
       theme: "dracula",
       lineNumbers: true,
       autoCloseTags: true,
@@ -23,11 +23,10 @@ function Editor({ socketRef, roomId, codeRef }) {
 
     editorRef.current.setSize("100%", "100%");
 
-    // Handle internal changes
     editorRef.current.on("change", (instance, changes) => {
       const { origin } = changes;
       const code = instance.getValue();
-      codeRef.current = code; // Keep the ref updated for sync
+      codeRef.current = code;
 
       if (origin !== "setValue") {
         socketRef.current.emit(ACTIONS.CODE_CHANGE, {
@@ -38,29 +37,27 @@ function Editor({ socketRef, roomId, codeRef }) {
     });
   }, []);
 
+  // LISTEN FOR BOTH SYNC & LIVE CHANGES
   useEffect(() => {
     if (!socketRef.current) return;
 
-    // This function applies code changes from other users
-    const handleCodeChange = ({ code }) => {
+    const applyCode = ({ code }) => {
       if (code !== null) {
-        const currentCode = editorRef.current.getValue();
-        if (currentCode !== code) {
+        const current = editorRef.current.getValue();
+        if (current !== code) {
           editorRef.current.setValue(code);
         }
       }
     };
 
-    // Listen for real-time changes
-    socketRef.current.on(ACTIONS.CODE_CHANGE, handleCodeChange);
-    
-    socketRef.current.on(ACTIONS.SYNC_CODE, handleCodeChange);
+    socketRef.current.on(ACTIONS.CODE_CHANGE, applyCode);
+    socketRef.current.on(ACTIONS.SYNC_CODE, applyCode);
 
     return () => {
-      socketRef.current.off(ACTIONS.CODE_CHANGE);
-      socketRef.current.off(ACTIONS.SYNC_CODE);
+      socketRef.current.off(ACTIONS.CODE_CHANGE, applyCode);
+      socketRef.current.off(ACTIONS.SYNC_CODE, applyCode);
     };
-  }, [socketRef.current]);
+  }, [socketRef]);
 
   return (
     <div style={{ height: "80vh", width: "100%" }}>
