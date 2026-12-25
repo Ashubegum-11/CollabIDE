@@ -1,65 +1,121 @@
 # CollabIDE - Real-time Code Collaboration
-You can view it here ->
-https://collab-ide-livid.vercel.app/
 
-CollabIDE is a real-time code collaboration web application that allows multiple users to collaborate on code in the same virtual room. It's built using the MERN (MongoDB, Express.js, React, Node.js) stack and Socket.IO for real-time communication.
+CollabIDE is a web-based code editor where several people can join a room, write code together in real time and run it in the browser.
+
+**Live demo:** https://collab-ide-livid.vercel.app/
+
+> The server is hosted on Render and may be asleep after a period of inactivity. The first connection can take up to a minute.
 
 ## Features
 
-- Create or join a virtual "room" by entering a room ID.
-- Set your username to identify yourself in the room.
-- Real-time code collaboration with other users in the same room.
-- Changes made by one user are instantly reflected on all connected clients.
-- Code highlighting and editor customization options.
+- Create a room with a unique ID, or join one using its ID
+- Real-time code sync between everyone in the room
+- Live member list with join and leave notifications
+- Copy Room ID and Leave Room buttons
+- Run code in 16 languages, with output shown in a panel
+- Syntax highlighting that follows the selected language
+- Automatic reconnection after a network drop
+- Room code is kept in server memory for 24 hours after everyone leaves, with a copy saved in each member's browser
 
-## Technologies Used
+## Supported Languages
 
-- Express.js: Handling API requests.
-- React: Building the front-end interface.
-- Node.js: Running the server.
-- Socket.IO: Enabling real-time communication.
-- uuid: Generating unique room IDs.
-- CodeMirror: Providing the code editor.
+Python 3, Java, C, C++, C#, Node.js, Ruby, Go, Scala, Bash, SQL, Pascal, PHP, Swift, Rust and R
 
-# Getting Started with Create React App
+## Tech Stack
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+| Part | Technologies |
+|---|---|
+| Frontend | React, React Router, CodeMirror 5, Bootstrap |
+| Backend | Node.js, Express |
+| Real-time communication | Socket.IO |
+| Code execution | JDoodle Compiler API |
+| Hosting | Vercel (frontend), Render (backend) |
 
-In the project directory, you can run:
+## Project Structure
 
-### `npm start`
+```
+CollabIDE/
+├── client/              # React frontend
+│   ├── public/
+│   └── src/
+│       ├── components/  # Home, EditorPage, Editor, Client
+│       ├── Actions.js   # Socket event names
+│       └── Socket.js    # Socket connection setup
+└── server/              # Express and Socket.IO backend
+    ├── Actions.js
+    └── index.js
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Getting Started
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### Prerequisites
 
-### `npm test`
+- Node.js 18 or later
+- A Client ID and Client Secret from the [JDoodle Compiler API](https://www.jdoodle.com/compiler-api)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 1. Clone the repository
 
-### `npm run build`
+```bash
+git clone https://github.com/Ashubegum-11/CollabIDE.git
+cd CollabIDE
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 2. Start the server
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Create `server/.env`:
 
-### Making a Progressive Web App
+```
+jDoodle_clientId=your_client_id
+jDoodle_clientSecret=your_client_secret
+PORT=5000
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+Then run:
 
-### Advanced Configuration
+```bash
+cd server
+npm install
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+### 3. Start the client
 
-### Deployment
+Create `client/.env`:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+```
+REACT_APP_BACKEND_URL=http://localhost:5000
+```
 
-### `npm run build` fails to minify
+Then, in a second terminal:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+cd client
+npm install
+npm start
+```
+
+Open http://localhost:3000.
+
+## How to Use
+
+1. Click **New Room** to generate a room ID, or paste an existing one.
+2. Enter a username and click **JOIN**.
+3. Share the room ID with your teammates using **Copy Room ID**.
+4. Choose a language, write your code and click **Run Code**.
+
+## Known Limitations
+
+- If two people type at exactly the same moment, one edit can overwrite the other.
+- Room code is not stored in a database, so it is lost from the server when it restarts or sleeps.
+- The selected language is not synced between members.
+- Programs that need keyboard input are not supported.
+
+## Future Improvements
+
+- Conflict-free editing with Yjs
+- Permanent room storage with a database
+- Shared language selection and custom program input
+
+## Author
+
+**Ashu Begum** - [GitHub](https://github.com/Ashubegum-11)
