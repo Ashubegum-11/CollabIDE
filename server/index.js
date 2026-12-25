@@ -4,6 +4,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const ACTIONS = require("./Actions");
 const cors = require("cors");
+const { rateLimit } = require("express-rate-limit");
 const axios = require("axios");
 const server = http.createServer(app);
 require("dotenv").config();
@@ -27,12 +28,30 @@ const languageConfig = {
   r: { versionIndex: "3" },
 };
 
-app.use(cors());
+// Only these sites may call the server from a browser
+const allowedOrigins = (
+  process.env.CLIENT_ORIGIN ||
+  "https://collab-ide-livid.vercel.app,http://localhost:3000"
+).split(",");
+
+// Render sits behind a proxy; this lets the limiter see each visitor's address
+app.set("trust proxy", 1);
+
+// Protect the JDoodle quota
+const compileLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many runs. Please wait a minute and try again." },
+});
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 const io = new Server(server, {
   cors: {
-    origin: "*", // Adjust this to your frontend URL for production
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
   },
 });
@@ -114,7 +133,7 @@ io.on("connection", (socket) => {
 
 app.get("/", (req, res) => res.send("CollabIDE server is running"));
 
-app.post("/compile", async (req, res) => {
+app.post("/compile", compileLimiter, async (req, res) => {
   const { code, language } = req.body;
   try {
     const response = await axios.post("https://api.jdoodle.com/v1/execute", {
