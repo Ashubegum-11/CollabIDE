@@ -38,6 +38,7 @@ const io = new Server(server, {
 });
 
 const userSocketMap = {};
+const roomCode = new Map(); // latest code for each active room
 
 function getAllConnectedClients(roomId) {
   return Array.from(io.sockets.adapter.rooms.get(roomId) || []).map(
@@ -53,7 +54,8 @@ function getAllConnectedClients(roomId) {
 io.on("connection", (socket) => {
   console.log("Socket connected", socket.id);
 
-  socket.on(ACTIONS.JOIN, ({ roomId, username }) => {
+  socket.on(ACTIONS.JOIN, ({ roomId, username, code } = {}) => {
+    if (!roomId || !username) return;
     userSocketMap[socket.id] = username;
     socket.join(roomId);
     
@@ -68,25 +70,21 @@ io.on("connection", (socket) => {
       });
     });
 
-    // SYNC FIX
-    if (clients.length > 1) {
-      const hostSocketId = clients[0].socketId; 
-      io.to(hostSocketId).emit(ACTIONS.SYNC_CODE, {
-        socketId: socket.id,
-      });
+    // Send the room's latest code to whoever just joined or reconnected.
+    // If the server restarted, restore it from the client's copy.
+    if (roomCode.has(roomId)) {
+      socket.emit(ACTIONS.CODE_CHANGE, { code: roomCode.get(roomId) });
+    } else if (code) {
+      roomCode.set(roomId, code);
     }
   });
 
   // Handle real-time code changes
-  socket.on(ACTIONS.CODE_CHANGE, ({ roomId, code }) => {
-    // .in(roomId) sends to everyone EXCEPT the sender
+  socket.on(ACTIONS.CODE_CHANGE, ({ roomId, code } = {}) => {
+    if (!socket.rooms.has(roomId) || typeof code !== "string") return;
+    roomCode.set(roomId, code);
+    // sends to everyone in the room except the sender
     socket.in(roomId).emit(ACTIONS.CODE_CHANGE, { code });
-  });
-
-  // Handle the actual data transfer for the initial sync
-  socket.on(ACTIONS.SYNC_CODE, ({ socketId, code }) => {
-    // Send the latest code specifically to the user who just joined
-    io.to(socketId).emit(ACTIONS.CODE_CHANGE, { code });
   });
 
   socket.on("disconnecting", () => {
@@ -97,10 +95,16 @@ io.on("connection", (socket) => {
         username: userSocketMap[socket.id],
       });
     });
+    rooms.forEach((roomId) => {
+      if (io.sockets.adapter.rooms.get(roomId)?.size === 1) {
+        roomCode.delete(roomId);
+      }
+    });
     delete userSocketMap[socket.id];
-    socket.leave();
   });
 });
+
+app.get("/", (req, res) => res.send("CollabIDE server is running"));
 
 app.post("/compile", async (req, res) => {
   const { code, language } = req.body;
@@ -110,11 +114,15 @@ app.post("/compile", async (req, res) => {
       language: language,
       versionIndex: languageConfig[language].versionIndex,
       clientId: process.env.jDoodle_clientId,
-      clientSecret: process.env.kDoodle_clientSecret,
+      clientSecret:
+        process.env.jDoodle_clientSecret || process.env.kDoodle_clientSecret,
     });
     res.json(response.data);
   } catch (error) {
-    res.status(500).json({ error: "Failed to compile code" });
+    console.error("Compile failed:", error.response?.data || error.message);
+    res.status(500).json({
+      error: error.response?.data?.error || "Failed to compile code",
+    });
   }
 });
 

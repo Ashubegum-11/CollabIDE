@@ -10,7 +10,6 @@
   left: 0;
   width: 100%;
   max-height: 40%;
-  background-color: #f8f9fa;
   box-shadow: 0px -4px 10px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease-in-out;
   z-index: 10;

@@ -1,9 +1,10 @@
 import { io } from "socket.io-client";
 
+export const BACKEND_URL =
+  process.env.REACT_APP_BACKEND_URL ||
+  "https://collabide-rzjw.onrender.com";
+
 export const initSocket = async () => {
-  const BACKEND_URL =
-    process.env.REACT_APP_BACKEND_URL ||
-    "https://collabide-rzjw.onrender.com";
 
   console.log("Backend URL:", BACKEND_URL);
 
