@@ -15,6 +15,8 @@ CollabIDE is a web-based code editor where several people can join a room, write
 - Run code in 16 languages, with output shown in a panel
 - Syntax highlighting that follows the selected language
 - Automatic reconnection after a network drop
+- Code runs are limited to 10 per minute per IP address
+- Browser access to the server is restricted to allowed sites
 - Room code is kept in server memory for 24 hours after everyone leaves, with a copy saved in each member's browser
 
 ## Supported Languages
@@ -70,6 +72,8 @@ jDoodle_clientSecret=your_client_secret
 PORT=5000
 ```
 
+`CLIENT_ORIGIN` is optional. It is a comma-separated list of sites allowed to call the server, and defaults to the live demo and `http://localhost:3000`.
+
 Then run:
 
 ```bash
@@ -95,6 +99,13 @@ npm start
 ```
 
 Open http://localhost:3000.
+
+## Running Tests
+
+```bash
+cd client
+npm test
+```
 
 ## How to Use
 
