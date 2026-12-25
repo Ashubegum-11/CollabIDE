@@ -33,9 +33,20 @@ function EditorPage() {
   const navigate = useNavigate();
   const { roomId } = useParams();
 
+  // Start from this browser's saved copy of the room, if there is one
+  const [savedCode] = useState(() => {
+    try {
+      return localStorage.getItem(`collabide:${roomId}`) || "";
+    } catch {
+      return "";
+    }
+  });
+
   useEffect(() => {
     // Opened by a bare link: the redirect below handles it
     if (!location.state?.username) return;
+
+    codeRef.current = savedCode;
 
     const init = async () => {
       socketRef.current = await initSocket();

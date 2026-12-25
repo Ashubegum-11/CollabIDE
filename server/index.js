@@ -38,7 +38,9 @@ const io = new Server(server, {
 });
 
 const userSocketMap = {};
-const roomCode = new Map(); // latest code for each active room
+const roomCode = new Map(); // latest code for each room
+const expiryTimers = new Map(); // pending cleanup for empty rooms
+const EMPTY_ROOM_TTL = 24 * 60 * 60 * 1000; // keep code for 24 hours
 
 function getAllConnectedClients(roomId) {
   return Array.from(io.sockets.adapter.rooms.get(roomId) || []).map(
@@ -58,6 +60,8 @@ io.on("connection", (socket) => {
     if (!roomId || !username) return;
     userSocketMap[socket.id] = username;
     socket.join(roomId);
+    clearTimeout(expiryTimers.get(roomId));
+    expiryTimers.delete(roomId);
     
     const clients = getAllConnectedClients(roomId);
 
@@ -97,7 +101,11 @@ io.on("connection", (socket) => {
     });
     rooms.forEach((roomId) => {
       if (io.sockets.adapter.rooms.get(roomId)?.size === 1) {
-        roomCode.delete(roomId);
+        const timer = setTimeout(() => {
+          roomCode.delete(roomId);
+          expiryTimers.delete(roomId);
+        }, EMPTY_ROOM_TTL);
+        expiryTimers.set(roomId, timer);
       }
     });
     delete userSocketMap[socket.id];

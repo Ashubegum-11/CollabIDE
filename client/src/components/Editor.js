@@ -65,6 +65,7 @@ function Editor({ socketRef, roomId, codeRef, language }) {
   // INIT EDITOR
   useEffect(() => {
     editorRef.current = CodeMirror(editorContainerRef.current, {
+      value: codeRef.current,
       mode: MODES[language],
       theme: "dracula",
       lineNumbers: true,
@@ -78,6 +79,11 @@ function Editor({ socketRef, roomId, codeRef, language }) {
       const { origin } = changes;
       const code = instance.getValue();
       codeRef.current = code;
+      try {
+        localStorage.setItem(`collabide:${roomId}`, code);
+      } catch {
+        // storage can be full or blocked; syncing still works
+      }
 
       if (origin !== "remote") {
         socketRef.current.emit(ACTIONS.CODE_CHANGE, {
