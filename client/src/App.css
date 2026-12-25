@@ -31,3 +31,11 @@
   overflow-y: auto;
   border: 1px solid #ced4da;
 }
+
+/* keep the sidebar buttons visible beside the output panel */
+@media (min-width: 768px) {
+  .compile-window {
+    left: 16.6667%;
+    width: 83.3333%;
+  }
+}
